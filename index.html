@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MST Network Strategy — Signals Only</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:       #07090d;
+  --surface:  #0d1520;
+  --surface2: #141c26;
+  --surface3: #1b2536;
+  --green:    #1fd88a;
+  --red:      #f0495a;
+  --yellow:   #f5c842;
+  --orange:   #ff7a45;
+  --blue:     #3b9eff;
+  --purple:   #9d6fff;
+  --text:     #dde4ef;
+  --text2:    #7d90a8;
+  --text3:    #4a5e72;
+  --border:   rgba(255,255,255,0.06);
+  --border2:  rgba(255,255,255,0.10);
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-display: 'Syne', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-display);line-height:1.6;overflow-x:hidden}
+
+/* NAV */
+.nav{position:sticky;top:0;z-index:100;background:rgba(7,9,13,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:56px}
+.nav-logo{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--green);letter-spacing:0.14em;text-transform:uppercase}
+.nav-links{display:flex;gap:0}
+.nav-links a{font-family:var(--font-mono);font-size:10px;color:var(--text3);text-decoration:none;text-transform:uppercase;letter-spacing:0.12em;padding:0 16px;height:56px;display:flex;align-items:center;transition:color 0.2s;border-bottom:2px solid transparent}
+.nav-links a:hover,.nav-links a.active{color:var(--green);border-bottom-color:var(--green)}
+.nav-meta{font-family:var(--font-mono);font-size:10px;color:var(--text3)}
+
+/* HERO */
+.hero{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.hm{background:var(--surface);padding:20px 24px}
+.hm-label{font-family:var(--font-mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:8px}
+.hm-val{font-family:var(--font-mono);font-size:28px;font-weight:700;line-height:1}
+.hm-sub{font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:6px}
+.tg{color:var(--green)}.tr{color:var(--red)}.ty{color:var(--yellow)}.tb{color:var(--blue)}.tp{color:var(--purple)}
+
+/* LAYOUT */
+.wrap{max-width:1280px;margin:0 auto;padding:0 40px}
+.section{padding:72px 0}
+.section+.section{border-top:1px solid var(--border)}
+
+/* SECTION HEADERS */
+.sh{padding-bottom:40px}
+.sh-ey{font-family:var(--font-mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.sh-ey::before{content:'';display:block;width:28px;height:1px;background:var(--green)}
+.sh-title{font-family:var(--font-display);font-size:clamp(32px,4vw,48px);font-weight:800;line-height:1.1;color:var(--text);margin-bottom:16px}
+.sh-title em{font-style:italic;color:var(--red)}
+.sh-desc{font-size:15px;color:var(--text2);line-height:1.75;max-width:700px}
+
+/* CARDS */
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:24px 28px}
+.card-accent-g{border-left:4px solid var(--green);border-radius:0 8px 8px 0}
+.card-accent-r{border-left:4px solid var(--red);border-radius:0 8px 8px 0}
+.card-accent-b{border-left:4px solid var(--blue);border-radius:0 8px 8px 0}
+.card-accent-y{border-left:4px solid var(--yellow);border-radius:0 8px 8px 0}
+.ct{font-family:var(--font-mono);font-size:9px;text-transform:uppercase;letter-spacing:0.14em;color:var(--text3);margin-bottom:16px}
+
+/* STAT GRID */
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.s{background:var(--surface2);padding:20px}
+.sl{font-family:var(--font-mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:8px}
+.sv{font-family:var(--font-mono);font-size:22px;font-weight:700}
+.ss{font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-top:4px}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+
+/* CALLOUT */
+.cd{display:flex;gap:16px;padding:18px 20px;background:rgba(31,216,138,0.04);border:1px solid rgba(31,216,138,0.18);border-radius:8px;margin:24px 0}
+.cd-icon{font-size:20px;flex-shrink:0;margin-top:2px}
+.cd-text{font-size:13px;color:var(--text2);line-height:1.75}
+.cd-warn{background:rgba(245,200,66,0.04);border-color:rgba(245,200,66,0.2)}
+
+/* CHART CONTAINERS */
+.chart-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:24px 28px;position:relative}
+.chart-title{font-family:var(--font-mono);font-size:9px;text-transform:uppercase;letter-spacing:0.14em;color:var(--text3);margin-bottom:16px}
+.chart-source{font-family:var(--font-mono);font-size:8px;color:var(--text3);margin-top:12px;font-style:italic}
+
+/* TABLES */
+.tw{overflow-x:auto;margin-top:8px}
+.t{width:100%;border-collapse:collapse;font-size:12px}
+.t th{font-family:var(--font-mono);font-size:9px;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);padding:8px 14px;border-bottom:1px solid var(--border2);text-align:right;white-space:nowrap}
+.t th:first-child{text-align:left}
+.t th[colspan]{text-align:center;padding-bottom:4px;border-bottom:none}
+.t thead tr:first-child th{border-bottom:none}
+.t thead tr:last-child th{border-bottom:1px solid var(--border2)}
+.t td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text2);font-family:var(--font-mono);font-size:12px;text-align:right}
+.t td:first-child{text-align:left;color:var(--text);font-weight:700}
+.t tr:hover td{background:var(--surface3)}
+
+/* TICKER BADGES */
+.ticker-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ticker{font-family:var(--font-mono);font-size:11px;font-weight:700;padding:6px 12px;border-radius:4px;border:1px solid var(--border2);background:var(--surface2);color:var(--text)}
+.ticker.strong{border-color:rgba(31,216,138,0.4);color:var(--green);background:rgba(31,216,138,0.06)}
+.ticker.mid{border-color:rgba(59,158,255,0.4);color:var(--blue);background:rgba(59,158,255,0.06)}
+.ticker.weak{border-color:rgba(240,73,90,0.4);color:var(--red);background:rgba(240,73,90,0.06)}
+
+/* NETWORK VIZ */
+.network-node{position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;cursor:default;transition:transform 0.2s}
+.network-node:hover{transform:scale(1.15)}
+
+/* PULSE DOT */
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.3)}}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity 0.6s ease,transform 0.6s ease}
+.reveal.visible{opacity:1;transform:none}
+
+/* LEGEND */
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:12px;font-size:11px;color:var(--text2);font-family:var(--font-mono)}
+.legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px;flex-shrink:0}
+
+/* PULL QUOTE */
+.pq{border-left:3px solid var(--green);padding:16px 24px;margin:32px 0;font-size:18px;font-weight:700;color:var(--text);line-height:1.4;font-style:italic}
+.pq span{color:var(--green)}
+
+/* FOOTER */
+footer{background:var(--surface);border-top:1px solid var(--border);padding:40px;text-align:center;margin-top:40px}
+.footer-brand{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--green);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px}
+.footer-sources{font-family:var(--font-mono);font-size:10px;color:var(--text3);max-width:700px;margin:0 auto 12px;line-height:1.8}
+.footer-disclaimer{font-family:var(--font-mono);font-size:9px;color:var(--text3)}
+
+@media(max-width:1024px){.hero{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:1fr 1fr}.nav-links{display:none}}
+@media(max-width:768px){.hero{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}.wrap{padding:0 20px}.sh-title{font-size:28px}}
+@media(max-width:480px){.hero{grid-template-columns:1fr}.sg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">Signals Only</div>
+  <div class="nav-links">
+    <a href="#hook">The Signal</a>
+    <a href="#network">Network</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#factor">Attribution</a>
+    <a href="#sector">Sector DNA</a>
+    <a href="#live">2026 Live</a>
+    <a href="#verdict">Verdict</a>
+  </div>
+  <div class="nav-meta"><span class="pulse"></span>&nbsp; As of May 12, 2026</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hm">
+    <div class="hm-label">Strategy CAGR</div>
+    <div class="hm-val tg">24.2%</div>
+    <div class="hm-sub">2018–2025 · 8 years</div>
+  </div>
+  <div class="hm">
+    <div class="hm-label">vs QQQ</div>
+    <div class="hm-val tg">+4.8pp</div>
+    <div class="hm-sub">per year · CAGR delta</div>
+  </div>
+  <div class="hm">
+    <div class="hm-label">vs QQEW</div>
+    <div class="hm-val tg">+12.4pp</div>
+    <div class="hm-sub">per year · signal confirmed</div>
+  </div>
+  <div class="hm">
+    <div class="hm-label">Win Rate</div>
+    <div class="hm-val ty">7/8</div>
+    <div class="hm-sub">years beating QQEW</div>
+  </div>
+  <div class="hm">
+    <div class="hm-label">Terminal Wealth</div>
+    <div class="hm-val tg">$567k</div>
+    <div class="hm-sub">from $100k · 2018 start</div>
+  </div>
+  <div class="hm">
+    <div class="hm-label">2026 YTD Alpha</div>
+    <div class="hm-val tg">+3.3pp</div>
+    <div class="hm-sub">vs QQQ · live holdback</div>
+  </div>
+</div>
+
+<!-- SECTION 1: THE HOOK -->
+<div id="hook" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">The Signal</div>
+    <h2 class="sh-title">The market tells you what <em>connects.</em><br>We just listened.</h2>
+    <p class="sh-desc">Every stock in the NASDAQ-100 is linked to every other by a correlation. Most investors ignore the structure of those links. We mapped them into a network, found the hubs, and bought them. The result: 24.2% CAGR over 8 years, beating not just cap-weighted QQQ but an equal-weight ETF by more than 12 percentage points per year.</p>
+  </div>
+
+  <div class="g3 reveal" style="margin-bottom:24px">
+    <div class="card card-accent-g">
+      <div class="ct">The Hypothesis</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">Stocks at the centre of the correlation network are the <strong style="color:var(--text)">bellwethers of the index</strong>, moving first, move most, and pull the rest. A portfolio of network hubs should capture the index's alpha while avoiding its peripheral noise.</p>
+    </div>
+    <div class="card card-accent-b">
+      <div class="ct">The Method</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">Train on the prior year's correlation structure. Convert correlations to Mantegna distances. Build a Minimum Spanning Tree (MST). Rank by centrality. Hold the top 15 equal-weight for the next full year. Repeat. <strong style="color:var(--text)">No lookahead. No refit.</strong></p>
+    </div>
+    <div class="card card-accent-y">
+      <div class="ct">The QQEW Test</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">The critical test was whether the alpha was <strong style="color:var(--text)">real selection or just equal-weighting</strong>. QQEW, a simple equal-weight of the full NDX, returned $255k over 8 years. The MST central portfolio returned $567k. The signal is real.</p>
+    </div>
+  </div>
+
+  <div class="pq reveal">"A dumb equal-weight of the NASDAQ-100 returned <span>$255k</span> over 8 years. The network portfolio returned <span>$568k</span>. Same universe. Same equal weighting. Different 15 stocks."</div>
+</div>
+</div>
+
+<!-- SECTION 2: THE NETWORK -->
+<div id="network" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">Network Architecture</div>
+    <h2 class="sh-title">Not every stock is <em>equal</em><br>in the network.</h2>
+    <p class="sh-desc">The Minimum Spanning Tree reduces 100 stocks and ~5,000 pairwise correlations to the 99 edges that best preserve the market's information structure. Central nodes are the hubs through which market stress and sentiment travel fastest.</p>
+  </div>
+
+  <div class="g2 reveal" style="margin-bottom:24px">
+    <div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="ct">How the MST Works</div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="background:var(--green);color:var(--bg);font-family:var(--font-mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;flex-shrink:0;margin-top:2px">01</div>
+            <div style="font-size:13px;color:var(--text2)">Compute daily log-return correlations for all ~100 NDX stocks over the prior year (~252 trading days)</div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="background:var(--blue);color:var(--bg);font-family:var(--font-mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;flex-shrink:0;margin-top:2px">02</div>
+            <div style="font-size:13px;color:var(--text2)">Convert to Mantegna distances: d(i,j) = √(2·(1−ρ)). Distance → 0 means nearly identical returns. Distance → 2 means anti-correlated.</div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="background:var(--purple);color:var(--bg);font-family:var(--font-mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;flex-shrink:0;margin-top:2px">03</div>
+            <div style="font-size:13px;color:var(--text2)">Kruskal's algorithm builds a Minimum Spanning Tree — the minimal-distance skeleton that connects all 100 nodes without forming cycles.</div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="background:var(--yellow);color:var(--bg);font-family:var(--font-mono);font-size:11px;font-weight:700;padding:4px 10px;border-radius:4px;flex-shrink:0;margin-top:2px">04</div>
+            <div style="font-size:13px;color:var(--text2)">Rank nodes by average centrality (50% degree + 50% betweenness). Select top 15. Hold equal-weight for the full year.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sg">
+        <div class="s"><div class="sl">Training window</div><div class="sv tb">1 year</div><div class="ss">~252 trading days</div></div>
+        <div class="s"><div class="sl">Universe</div><div class="sv tb">~100</div><div class="ss">NDX stocks</div></div>
+        <div class="s"><div class="sl">Selected</div><div class="sv tg">15</div><div class="ss">top central nodes</div></div>
+        <div class="s"><div class="sl">Weighting</div><div class="sv ty">Equal</div><div class="ss">no cap-weight</div></div>
+      </div>
+    </div>
+
+    <!-- Network SVG visualisation -->
+    <div class="chart-wrap">
+      <div class="chart-title">MST Concept — Hub vs Peripheral Nodes (Illustrative)</div>
+      <svg viewBox="0 0 420 360" width="100%" style="display:block">
+        <defs>
+          <radialGradient id="gHub" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#1fd88a" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#1fd88a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Peripheral edges (light) -->
+        <line x1="210" y1="180" x2="80"  y2="60"  stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="340" y2="60"  stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="60"  y2="200" stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="360" y2="200" stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="130" y2="310" stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="290" y2="310" stroke="#1b2536" stroke-width="1.5"/>
+        <line x1="210" y1="180" x2="150" y2="100" stroke="#4a5e72" stroke-width="2"/>
+        <line x1="210" y1="180" x2="270" y2="100" stroke="#4a5e72" stroke-width="2"/>
+        <line x1="210" y1="180" x2="310" y2="250" stroke="#4a5e72" stroke-width="2"/>
+        <line x1="210" y1="180" x2="110" y2="250" stroke="#4a5e72" stroke-width="2"/>
+        <!-- Hub glow -->
+        <circle cx="210" cy="180" r="50" fill="url(#gHub)"/>
+        <!-- Sub-hub connections -->
+        <line x1="150" y1="100" x2="80"  y2="60"  stroke="#1b2536" stroke-width="1"/>
+        <line x1="270" y1="100" x2="340" y2="60"  stroke="#1b2536" stroke-width="1"/>
+        <line x1="310" y1="250" x2="360" y2="200" stroke="#1b2536" stroke-width="1"/>
+        <line x1="310" y1="250" x2="290" y2="310" stroke="#1b2536" stroke-width="1"/>
+        <line x1="110" y1="250" x2="60"  y2="200" stroke="#1b2536" stroke-width="1"/>
+        <line x1="110" y1="250" x2="130" y2="310" stroke="#1b2536" stroke-width="1"/>
+        <!-- Peripheral nodes -->
+        <circle cx="80"  cy="60"  r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <circle cx="340" cy="60"  r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <circle cx="60"  cy="200" r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <circle cx="360" cy="200" r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <circle cx="130" cy="310" r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <circle cx="290" cy="310" r="12" fill="#1b2536" stroke="#4a5e72" stroke-width="1"/>
+        <!-- Sub-hub nodes -->
+        <circle cx="150" cy="100" r="18" fill="#141c26" stroke="#3b9eff" stroke-width="1.5"/>
+        <circle cx="270" cy="100" r="18" fill="#141c26" stroke="#3b9eff" stroke-width="1.5"/>
+        <circle cx="310" cy="250" r="18" fill="#141c26" stroke="#3b9eff" stroke-width="1.5"/>
+        <circle cx="110" cy="250" r="18" fill="#141c26" stroke="#3b9eff" stroke-width="1.5"/>
+        <!-- Central hub -->
+        <circle cx="210" cy="180" r="36" fill="#0d1520" stroke="#1fd88a" stroke-width="2.5"/>
+        <circle cx="210" cy="180" r="28" fill="rgba(31,216,138,0.08)" stroke="#1fd88a" stroke-width="1" stroke-dasharray="4 3"/>
+        <!-- Labels -->
+        <text x="210" y="174" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#1fd88a" font-weight="700">CENTRAL</text>
+        <text x="210" y="186" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#7d90a8">NODE</text>
+        <text x="150" y="104" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#3b9eff">HUB</text>
+        <text x="270" y="104" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#3b9eff">HUB</text>
+        <text x="310" y="254" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#3b9eff">HUB</text>
+        <text x="110" y="254" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" fill="#3b9eff">HUB</text>
+        <text x="80"  y="64"  text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#4a5e72">LEAF</text>
+        <text x="340" y="64"  text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#4a5e72">LEAF</text>
+        <text x="60"  y="204" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#4a5e72">LEAF</text>
+        <text x="360" y="204" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#4a5e72">LEAF</text>
+        <!-- Legend -->
+        <circle cx="28" cy="336" r="7" fill="rgba(31,216,138,0.15)" stroke="#1fd88a" stroke-width="1.5"/>
+        <text x="40" y="340" font-family="JetBrains Mono,monospace" font-size="9" fill="#7d90a8">Central portfolio (top 15)</text>
+        <circle cx="240" cy="336" r="6" fill="#141c26" stroke="#3b9eff" stroke-width="1.5"/>
+        <text x="252" y="340" font-family="JetBrains Mono,monospace" font-size="9" fill="#7d90a8">Sub-hubs</text>
+      </svg>
+      <div class="chart-source">Signals Only · Mantegna MST · Illustrative structure</div>
+    </div>
+  </div>
+
+  <!-- Persistent nodes -->
+  <div class="card reveal">
+    <div class="ct">Structural Backbone — Persistent Central Nodes (4+ of 8 years)</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:4px">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">AMAT</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:75%;height:100%;background:var(--green);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">6/8 · Tech</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">MSFT</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:75%;height:100%;background:var(--green);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">6/8 · Tech</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">HON</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:75%;height:100%;background:var(--green);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">6/8 · Industrials</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">ROP</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:62%;height:100%;background:var(--blue);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">5/8 · Industrials</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">ADBE</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:62%;height:100%;background:var(--blue);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">5/8 · Tech</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">CDNS</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:62%;height:100%;background:var(--blue);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">5/8 · Tech</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">MPWR</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:50%;height:100%;background:var(--purple);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">4/8 · Tech</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface3);border-radius:6px">
+        <div style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--text);min-width:52px">ADP</div>
+        <div style="flex:1;height:6px;background:var(--surface);border-radius:3px"><div style="width:50%;height:100%;background:var(--purple);border-radius:3px"></div></div>
+        <div style="font-family:var(--font-mono);font-size:10px;color:var(--text3)">4/8 · Industrials</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SECTION 3: THE EVIDENCE -->
+<div id="evidence" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">The Evidence</div>
+    <h2 class="sh-title">Eight years of <em>honest</em><br>walk-forward results.</h2>
+    <p class="sh-desc">No hindsight. No curve-fitting. Each year's portfolio was selected using only the prior year's data, then held without modification. The compound wealth comparison includes three benchmarks for full transparency.</p>
+  </div>
+
+  <!-- Compound wealth chart -->
+  <div class="chart-wrap reveal" style="margin-bottom:24px">
+    <div class="chart-title">Compound Wealth — $100,000 Starting Capital · 2018–2025</div>
+    <div class="legend">
+      <span><span class="legend-dot" style="background:#1fd88a"></span>MST Central (15 stocks)</span>
+      <span><span class="legend-dot" style="background:#3b9eff"></span>QQQ (cap-weight)</span>
+      <span><span class="legend-dot" style="background:#f0495a"></span>QQEW (equal-weight ETF)</span>
+    </div>
+    <div style="position:relative;height:340px">
+      <canvas id="wealthChart" role="img" aria-label="Compound wealth chart showing MST Central reaching $567k vs QQQ $412k vs QQEW $255k from $100k starting capital 2018 to 2025"></canvas>
+    </div>
+    <div class="chart-source">Signals Only · Price data: Yahoo Finance · Walk-forward: train Y-1, test Y · Equal-weight, no rebalancing within year</div>
+  </div>
+
+  <!-- Year by year table -->
+  <div class="chart-wrap reveal">
+    <div class="chart-title">Year-by-Year Returns — All Benchmarks</div>
+    <div class="tw">
+      <table class="t">
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Central</th>
+            <th>QQEW</th>
+            <th>QQQ</th>
+            <th>vs QQEW</th>
+            <th>vs QQQ</th>
+            <th>Portfolio Composition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>2018</td><td class="tr">−3.4%</td><td class="tr">−6.8%</td><td class="tr">−1.9%</td><td class="tg">+3.5pp ▲</td><td class="tr">−1.5pp ▼</td><td style="color:var(--text3);font-size:10px">AMAT META MPWR MSFT ODFL AMZN AVGO HON ROP TMUS MDLZ KHC VRSK ADP GOOGL</td></tr>
+          <tr><td>2019</td><td class="tg">+46.9%</td><td class="tg">+35.6%</td><td class="tg">+38.4%</td><td class="tg">+11.3pp ▲</td><td class="tg">+8.4pp ▲</td><td style="color:var(--text3);font-size:10px">MSFT ADI ADP MPWR AMGN INTU HON ADBE MDLZ KLAC CSCO PEP COST LRCX CSX</td></tr>
+          <tr><td>2020</td><td class="tg">+36.2%</td><td class="tg">+35.5%</td><td class="tg">+46.0%</td><td style="color:var(--text2)">+0.7pp ≈</td><td class="tr">−9.8pp ▼</td><td style="color:var(--text3);font-size:10px">MSFT ADP ADBE AAPL MCHP PAYX CDNS ISRG ROP AMAT ASML HON VRSK MDLZ VRTX</td></tr>
+          <tr><td>2021</td><td class="tg">+42.9%</td><td class="tg">+19.3%</td><td class="tg">+29.2%</td><td class="tg">+23.5pp ▲</td><td class="tg">+13.6pp ▲</td><td style="color:var(--text3);font-size:10px">MSFT SNPS TXN CDNS MPWR ADI INTU CSX VRSK HON PEP AVGO ADBE AMAT NVDA</td></tr>
+          <tr><td>2022</td><td class="tr">−16.4%</td><td class="tr">−24.5%</td><td class="tr">−33.2%</td><td class="tg">+8.0pp ▲</td><td class="tg">+16.8pp ▲</td><td style="color:var(--text3);font-size:10px">SNPS ADBE MPWR CTAS CPRT CDNS FAST MCHP ADP PEP COST HON MAR ZS FTNT</td></tr>
+          <tr><td>2023</td><td class="tg">+57.6%</td><td class="tg">+34.0%</td><td class="tg">+55.9%</td><td class="tg">+23.6pp ▲</td><td class="tg">+1.7pp ▲</td><td style="color:var(--text3);font-size:10px">INTU NVDA AAPL MSFT CTAS MCHP ADSK MRVL AMAT PAYX MELI ISRG PEP ROP CPRT</td></tr>
+          <tr><td>2024</td><td class="tg">+13.6%</td><td class="tg">+8.2%</td><td class="tg">+27.7%</td><td class="tg">+5.4pp ▲</td><td class="tr">−14.1pp ▼</td><td style="color:var(--text3);font-size:10px">SNPS CPRT LRCX HON NVDA AMD CTAS ROP CDNS NXPI AMAT MCHP AEP TXN ADBE</td></tr>
+          <tr><td>2025</td><td class="tg">+37.5%</td><td class="tg">+14.2%</td><td class="tg">+21.0%</td><td class="tg">+23.2pp ▲</td><td class="tg">+16.4pp ▲</td><td style="color:var(--text3);font-size:10px">SNPS ROP CDNS AMAT MSFT CTSH CSX KLAC CMCSA NXPI LRCX ADI WBD LIN MNST</td></tr>
+        </tbody>
+        <tfoot>
+          <tr style="border-top:1px solid var(--border2)">
+            <td style="color:var(--text);font-weight:700">CAGR</td>
+            <td class="tg" style="font-weight:700">24.2%</td>
+            <td class="tr" style="font-weight:700">12.4%</td>
+            <td style="color:var(--text);font-weight:700">19.4%</td>
+            <td class="tg" style="font-weight:700">+12.4pp</td>
+            <td class="tg" style="font-weight:700">+4.8pp</td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="chart-source">Signals Only · Walk-forward validation 2018–2025 · QQEW: First Trust NASDAQ-100 Equal Weighted Index Fund · Returns are price-only, no dividends</div>
+  </div>
+</div>
+</div>
+
+<!-- SECTION 4: FACTOR ATTRIBUTION -->
+<div id="factor" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">Factor Attribution</div>
+    <h2 class="sh-title">Is the alpha <em>real</em>,<br>or just market beta?</h2>
+    <p class="sh-desc">We ran OLS regression — r_central = α + β·r_QQQ — for each yearly window. A positive annualised alpha after removing market exposure means the MST selection is doing genuine work beyond simply riding the index.</p>
+  </div>
+
+  <div class="g2 reveal" style="margin-bottom:24px">
+    <!-- Sharpe chart -- fixed colors, no green/red confusion -->
+    <div class="chart-wrap">
+      <div class="chart-title">Sharpe Ratio — Central vs QQQ · Per Year</div>
+      <div style="position:relative;height:260px">
+        <canvas id="sharpeChart" role="img" aria-label="Grouped bar chart comparing Sharpe ratios of MST Central portfolio vs QQQ for each year 2018 to 2025"></canvas>
+      </div>
+      <div class="chart-source">Signals Only · Sharpe = ann. return / ann. volatility · rf = 0% · Higher is better</div>
+    </div>
+    <!-- Annual alpha chart -- simple Central minus QQQ -->
+    <div class="chart-wrap">
+      <div class="chart-title">Annual Alpha — Central Return Minus QQQ · Per Year</div>
+      <div style="position:relative;height:260px">
+        <canvas id="alphaChart" role="img" aria-label="Bar chart showing annual return of MST Central minus QQQ return for each year 2018 to 2025. Green bars mean Central beat QQQ, red bars mean Central trailed QQQ."></canvas>
+      </div>
+      <div class="chart-source">Signals Only · Alpha = Central return − QQQ return · Green = beat QQQ · Red = trailed QQQ</div>
+    </div>
+  </div>
+
+  <!-- Factor table -- horizontally scrollable -->
+  <div class="chart-wrap reveal">
+    <div class="chart-title">Full Risk-Adjusted Scorecard</div>
+    <div class="tw" style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+      <table class="t" style="min-width:900px">
+        <thead>
+          <tr>
+            <th rowspan="2" style="vertical-align:bottom;border-right:1px solid var(--border2)">Year</th>
+            <th colspan="2" style="text-align:center;border-bottom:1px solid var(--border2);color:var(--text2)">Annual Return</th>
+            <th colspan="2" style="text-align:center;border-bottom:1px solid var(--border2);color:var(--text2)">Sharpe Ratio</th>
+            <th colspan="2" style="text-align:center;border-bottom:1px solid var(--border2);color:var(--text2)">Sortino Ratio</th>
+            <th rowspan="2" style="vertical-align:bottom">Beta</th>
+            <th rowspan="2" style="vertical-align:bottom">Alpha/yr</th>
+            <th rowspan="2" style="vertical-align:bottom">R²</th>
+            <th colspan="2" style="text-align:center;border-bottom:1px solid var(--border2);color:var(--text2)">Max Drawdown</th>
+          </tr>
+          <tr>
+            <th>Central</th><th>QQQ</th>
+            <th>Central</th><th>QQQ</th>
+            <th>Central</th><th>QQQ</th>
+            <th>Central</th><th>QQQ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>2018</td><td class="tr">−3.4%</td><td class="tr">−1.9%</td><td class="tr">−0.06</td><td style="color:var(--text2)">0.03</td><td class="tr">−0.20</td><td class="tr">−0.10</td><td style="color:var(--text2)">0.87</td><td class="tr">−2.0%</td><td style="color:var(--text2)">0.940</td><td class="tr">−19.6%</td><td class="tr">−22.8%</td></tr>
+          <tr><td>2019</td><td class="tg">+46.9%</td><td class="tg">+38.4%</td><td class="tg">2.48</td><td class="tg">2.09</td><td class="tg">4.04</td><td class="tg">3.08</td><td style="color:var(--text2)">0.91</td><td class="tg">+9.2%</td><td style="color:var(--text2)">0.836</td><td class="tg">−8.8%</td><td class="tr">−11.0%</td></tr>
+          <tr><td>2020</td><td class="tg">+36.2%</td><td class="tg">+46.0%</td><td style="color:var(--text2)">0.99</td><td class="tg">1.24</td><td style="color:var(--text2)">1.08</td><td class="tg">1.48</td><td style="color:var(--text2)">1.04</td><td class="tr">−7.7%</td><td style="color:var(--text2)">0.929</td><td class="tr">−32.5%</td><td class="tr">−28.6%</td></tr>
+          <tr><td>2021</td><td class="tg">+42.9%</td><td class="tg">+29.2%</td><td class="tg">1.72</td><td style="color:var(--text2)">1.51</td><td class="tg">2.79</td><td class="tg">2.27</td><td style="color:var(--text2)">1.13</td><td class="tg">+7.4%</td><td style="color:var(--text2)">0.842</td><td class="tr">−11.9%</td><td class="tr">−10.8%</td></tr>
+          <tr><td>2022</td><td class="tr">−16.4%</td><td class="tr">−33.2%</td><td class="tg">−0.44</td><td class="tr">−1.10</td><td class="tg">−0.90</td><td class="tr">−1.71</td><td style="color:var(--text2)">0.92</td><td class="tg">+19.1%</td><td class="tg">0.925</td><td class="tg">−24.1%</td><td class="tr">−34.8%</td></tr>
+          <tr><td>2023</td><td class="tg">+57.6%</td><td class="tg">+55.9%</td><td class="tg">2.33</td><td class="tg">2.60</td><td class="tg">5.05</td><td class="tg">5.48</td><td style="color:var(--text2)">1.09</td><td class="tr">−2.4%</td><td style="color:var(--text2)">0.880</td><td class="tr">−12.1%</td><td class="tr">−10.8%</td></tr>
+          <tr><td>2024</td><td class="tg">+13.6%</td><td class="tg">+27.7%</td><td style="color:var(--text2)">0.67</td><td class="tg">1.46</td><td style="color:var(--text2)">0.83</td><td class="tg">2.09</td><td style="color:var(--yellow)">1.18</td><td class="tr">−15.5%</td><td style="color:var(--text2)">0.829</td><td class="tr">−17.5%</td><td class="tr">−13.6%</td></tr>
+          <tr><td>2025</td><td class="tg">+37.5%</td><td class="tg">+21.0%</td><td class="tg">1.41</td><td style="color:var(--text2)">0.93</td><td class="tg">2.03</td><td style="color:var(--text2)">1.17</td><td style="color:var(--text2)">0.95</td><td class="tg">+14.5%</td><td style="color:var(--text2)">0.792</td><td class="tr">−20.3%</td><td class="tr">−22.8%</td></tr>
+        </tbody>
+        <tfoot>
+          <tr style="border-top:1px solid var(--border2)">
+            <td>AVG</td><td></td><td></td>
+            <td class="tg" style="font-weight:700">1.14</td>
+            <td style="font-weight:700;color:var(--text)">1.22</td>
+            <td class="tg" style="font-weight:700">1.85</td>
+            <td style="font-weight:700;color:var(--text)">1.72</td>
+            <td style="font-weight:700;color:var(--text)">1.01</td>
+            <td class="tg" style="font-weight:700">+2.8%</td>
+            <td style="font-weight:700;color:var(--text)">0.872</td>
+            <td></td><td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="chart-source" style="margin-top:14px">
+      Signals Only · OLS regression per window · Sortino uses downside deviation below rf=0%
+    </div>
+    <!-- Metric legend -->
+    <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px 28px">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Annual Return</span> = annual price-only return</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Sharpe Ratio</span> = ann. return ÷ ann. volatility</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Sortino Ratio</span> = return ÷ downside volatility only</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Beta</span> = market sensitivity vs QQQ (1.0 = same as index)</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Alpha/yr</span> = MST Central annualised alpha after removing QQQ market exposure</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">R²</span> = how much return is explained by QQQ movement (1.0 = perfectly tracks)</span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text3)"><span style="color:var(--text2)">Max Drawdown</span> = peak to trough decline within the year</span>
+    </div>
+  </div>
+
+  <div class="g2 reveal" style="margin-top:24px">
+    <div class="cd">
+      <div class="cd-icon">📐</div>
+      <div class="cd-text"><strong style="color:var(--text)">Average beta of 1.01</strong> means the MST portfolio has essentially the same market exposure as QQQ, not a low-beta defensive tilt. The alpha comes from stock selection, not from reducing market risk.</div>
+    </div>
+    <div class="cd cd-warn">
+      <div class="cd-icon">⚡</div>
+      <div class="cd-text"><strong style="color:var(--text)">2022 is the cleanest signal year</strong> — alpha of +19.1%/yr with t-stat 2.25. Single-year windows are too short for high-confidence t-stats, but the 2022 defence (Sortino −0.90 vs −1.71) is the strategy's most consistent demonstrated edge.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SECTION 5: SECTOR DNA -->
+<div id="sector" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">Sector DNA</div>
+    <h2 class="sh-title">Tech + Industrials.<br>Every <em>single</em> year.</h2>
+    <p class="sh-desc">The MST doesn't pick sectors; it picks network hubs. But year after year the hubs are Technology and Industrials. These are the sectors that sit at the intersection of every other sector's supply chain, cash flow cycle, and earnings correlation.</p>
+  </div>
+
+  <div class="chart-wrap reveal" style="margin-bottom:24px">
+    <div class="chart-title">Sector Composition — Central Portfolio · 2018–2025 (of 15 stocks)</div>
+    <div style="position:relative;height:300px">
+      <canvas id="sectorChart" role="img" aria-label="Stacked bar chart showing sector composition of the MST central portfolio for each year from 2018 to 2025, dominated by Technology and Industrials"></canvas>
+    </div>
+    <div class="chart-source">Signals Only · Sector classification per GICS · Based on 15-stock central portfolio each year</div>
+  </div>
+
+  <div class="g2 reveal">
+    <div class="card card-accent-b">
+      <div class="ct">Why Technology Dominates</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75;margin-bottom:12px">Tech stocks are most interconnected because semiconductor cycles, cloud spending, and software renewal cycles all move together. Applied Materials, MSFT, CDNS and SNPS sit at convergence points between hardware, tools, and software.</p>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">This is a feature of the network structure, not a manual sector bet. The algorithm selects Tech because Tech is the hub.</p>
+    </div>
+    <div class="card card-accent-y">
+      <div class="ct">Why Industrials Persist</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75;margin-bottom:12px">HON, ADP, ROP and CTAS have earnings correlated to almost every other sector: capex cycles, payroll trends, and automation spending. They are the bellwethers of the real economy embedded in the NDX.</p>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">In 2022 the strategy held 5 industrials and they were the ones that held up when mega-cap tech collapsed by 40-60%.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SECTION 6: 2026 LIVE -->
+<div id="live" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">2026 Live Holdback</div>
+    <h2 class="sh-title">The <em>real</em> test.<br>No historical analysis involved.</h2>
+    <p class="sh-desc">This portfolio was built using 2025 correlations only, frozen on January 1, 2026. It was completely excluded from the 8-year historical analysis. Every day since is a true out-of-sample observation.</p>
+  </div>
+
+  <!-- Live metrics -->
+  <div class="sg reveal" style="margin-bottom:24px">
+    <div class="s"><div class="sl">Central Return</div><div class="sv tg">+17.94%</div><div class="ss">Jan 1 – May 12, 2026</div></div>
+    <div class="s"><div class="sl">QQQ Return</div><div class="sv tb">+14.69%</div><div class="ss">Same window</div></div>
+    <div class="s"><div class="sl">QQEW Return</div><div class="sv" style="color:var(--text2)">+2.21%</div><div class="ss">Equal-weight ETF</div></div>
+    <div class="s"><div class="sl">Alpha vs QQQ</div><div class="sv tg">+3.25pp</div><div class="ss">Outperforming ▲</div></div>
+    <div class="s"><div class="sl">Alpha vs QQEW</div><div class="sv tg">+15.7pp</div><div class="ss">Signal confirmed ▲</div></div>
+    <div class="s"><div class="sl">Training Data</div><div class="sv ty">2025</div><div class="ss">Full calendar year</div></div>
+  </div>
+
+  <div class="g2 reveal" style="margin-bottom:24px">
+    <!-- Live portfolio bar chart -->
+    <div class="chart-wrap">
+      <div class="chart-title">2026 Portfolio — Individual Stock Returns · Jan 1 – May 12</div>
+      <div style="position:relative;height:420px">
+        <canvas id="liveChart" role="img" aria-label="Horizontal bar chart showing individual stock YTD returns for the 2026 MST central portfolio, ranging from MPWR at plus 68 percent to CTSH at minus 41 percent"></canvas>
+      </div>
+      <div class="chart-source">Signals Only · Price-only returns · Trained on 2025 MST correlations</div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:18px">
+        <div class="ct">2026 Central Portfolio (15 stocks) · <span style="color:var(--green)">Green = positive return</span> · <span style="color:var(--red)">Red = negative return</span></div>
+        <div class="ticker-grid">
+          <div class="ticker strong">MPWR +68%</div>
+          <div class="ticker strong">LRCX +54%</div>
+          <div class="ticker strong">ADI +52%</div>
+          <div class="ticker strong">MCHP +48%</div>
+          <div class="ticker strong">KLAC +39%</div>
+          <div class="ticker strong">NXPI +33%</div>
+          <div class="ticker mid">CRWD +21%</div>
+          <div class="ticker mid">LIN +18%</div>
+          <div class="ticker mid">NVDA +16%</div>
+          <div class="ticker mid">MAR +13%</div>
+          <div class="ticker mid">PCAR +1%</div>
+          <div class="ticker weak">MSFT −14%</div>
+          <div class="ticker weak">ADP −15%</div>
+          <div class="ticker weak">ROP −25%</div>
+          <div class="ticker weak">CTSH −41%</div>
+        </div>
+      </div>
+
+      <div class="cd" style="margin-bottom:18px">
+        <div class="cd-icon">🎯</div>
+        <div class="cd-text"><strong style="color:var(--text)">9 of 15 holdings beat QQQ</strong> YTD. The semiconductor equipment cluster (MPWR, LRCX, ADI, MCHP, KLAC, NXPI) is doing heavy lifting. The laggards (CTSH, ROP, ADP) are dragging but the equal-weight average still clears QQQ by 3.25pp.</div>
+      </div>
+
+      <div class="card card-accent-y">
+        <div class="ct">Trained on 2025 Correlation Structure</div>
+        <p style="font-size:13px;color:var(--text2);line-height:1.75">The 2025 training year had a distinct network structure: semiconductor equipment stocks formed an unusually tight cluster, elevating their collective centrality. The 2026 portfolio reflects that structure, for better and worse.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- SECTION 7: VERDICT -->
+<div id="verdict" class="section">
+<div class="wrap">
+  <div class="sh reveal">
+    <div class="sh-ey">The Verdict</div>
+    <h2 class="sh-title">Three findings.<br>One <em>clear</em> conclusion.</h2>
+    <p class="sh-desc">Eight years of walk-forward data, three benchmarks, factor regression, sector analysis, and a live out-of-sample holdback. Here is what the data actually says.</p>
+  </div>
+
+  <div class="g3 reveal" style="margin-bottom:32px">
+    <div class="card card-accent-g">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--green);font-weight:700;margin-bottom:10px">FINDING 01 · CONFIRMED</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px;line-height:1.2">The signal is real, not equal-weight.</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">Central beats QQEW by +12.4pp/yr average across 8 years, winning 7 of 8. The outperformance vs QQQ is not an artefact of equal-weighting. The MST centrality selection earns its keep.</p>
+    </div>
+    <div class="card card-accent-b">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--blue);font-weight:700;margin-bottom:10px">FINDING 02 · CONFIRMED</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px;line-height:1.2">Defence, not offence, is the edge.</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">In bull markets the strategy is competitive but not dominant. In 2022 it lost only −16.4% while QQQ fell −33.2% and QQEW −24.5%. Preserving capital in drawdowns is where the compound advantage is built.</p>
+    </div>
+    <div class="card card-accent-y">
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--yellow);font-weight:700;margin-bottom:10px">FINDING 03 · STRUCTURAL</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px;line-height:1.2">Tech + Industrials is the permanent tilt.</div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.75">The MST consistently selects nine to fourteen of 15 stocks from these two sectors. This is a feature of the network structure, not a manual sector bet. Investors should treat this as a permanent sector concentration, not a regime effect.</p>
+    </div>
+  </div>
+
+  <!-- Final wealth comparison -->
+  <div class="chart-wrap reveal" style="margin-bottom:24px">
+    <div class="chart-title">Terminal Wealth Comparison — $100,000 · 2018–2025</div>
+    <div style="position:relative;height:200px">
+      <canvas id="terminalChart" role="img" aria-label="Horizontal bar chart comparing terminal wealth for three strategies: MST Central $567k, QQQ $412k, QQEW $255k"></canvas>
+    </div>
+    <div class="chart-source">Signals Only · 8-year compound growth from $100k · 2018 start · Price-only returns</div>
+  </div>
+
+  <div class="g2 reveal">
+    <div class="cd">
+      <div class="cd-icon">⚠️</div>
+      <div class="cd-text"><strong style="color:var(--text)">Caveats that matter.</strong> Eight years is a reasonable but not definitive sample. The strategy's beta-adjusted alpha averages +2.8%/yr, positive but only statistically clean in 2022. The Tech + Industrials concentration means sector-specific shocks hit hard. The model is not a black box (it selects quality, connected, large-cap stocks), but that predictability also limits surprise upside.</div>
+    </div>
+    <div class="cd">
+      <div class="cd-icon">🔬</div>
+      <div class="cd-text"><strong style="color:var(--text)">What would change the thesis.</strong> A sustained period where mega-cap tech decouples from the rest of the index (as in 2023 to 2024 AI concentration) would hurt the equal-weight structure. If the network topology shifts, with new sectors gaining centrality, the persistent backbone stocks may rotate out. The 2026 live holdback will be the next real test.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:40px;padding:32px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;text-align:center" class="reveal">
+    <div style="font-family:var(--font-mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.14em;margin-bottom:16px">The Model Does Not Decide That. You Do.</div>
+    <div style="font-size:clamp(18px,3vw,28px);font-weight:800;color:var(--text);line-height:1.3;max-width:700px;margin:0 auto">The network doesn't predict the future. It maps the present. And the present, for eight years running, has rewarded the hubs.</div>
+    <div style="font-family:var(--font-mono);font-size:12px;color:var(--text3);margin-top:20px">— Signals Only</div>
+  </div>
+</div>
+</div>
+
+<footer>
+  <div class="footer-brand">Signals Only</div>
+  <div class="footer-sources">Sources: Yahoo Finance adjusted-close prices (Apr 2016 – May 2026) · NASDAQ-100 constituent list as of May 2026 · Mantegna (1999) "Hierarchical Structure in Financial Markets" · Kruskal's MST algorithm via NetworkX · Walk-forward validation: train Y-1, test Y, no lookahead · QQEW: First Trust NASDAQ-100 Equal Weighted Index Fund</div>
+  <div class="footer-disclaimer">For informational purposes only. Does not constitute investment advice. Past performance does not guarantee future results.</div>
+</footer>
+
+<script>
+const C = { green:'#1fd88a', red:'#f0495a', yellow:'#f5c842', blue:'#3b9eff', purple:'#9d6fff', text:'#dde4ef', text2:'#7d90a8', text3:'#4a5e72', surface2:'#141c26' };
+const years = ['2018','2019','2020','2021','2022','2023','2024','2025'];
+
+Chart.defaults.color = C.text2;
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const baseOpts = (title) => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: { display: false },
+    tooltip: { backgroundColor: '#0d1520', borderColor: '#1b2536', borderWidth: 1, titleColor: C.text, bodyColor: C.text2, padding: 10 }
+  },
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.text2 } },
+    y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.text2 } }
+  }
+});
+
+// WEALTH CHART
+new Chart(document.getElementById('wealthChart'), {
+  type: 'line',
+  data: {
+    labels: ['Start','2018','2019','2020','2021','2022','2023','2024','2025'],
+    datasets: [
+      { label:'MST Central', data:[100000,96640,141916,193318,276174,230743,363697,413124,567880], borderColor:C.green, borderWidth:2.5, pointRadius:4, pointBackgroundColor:C.green, fill:false, tension:0.3 },
+      { label:'QQQ', data:[100000,98150,135849,198299,256282,171145,266832,340852,412465], borderColor:C.blue, borderWidth:2, pointRadius:3, pointBackgroundColor:C.blue, fill:false, tension:0.3 },
+      { label:'QQEW', data:[100000,93160,126325,171189,204307,154295,206814,223735,255563], borderColor:C.red, borderWidth:1.5, pointRadius:3, pointBackgroundColor:C.red, borderDash:[6,3], fill:false, tension:0.3 },
+    ]
+  },
+  options: { ...baseOpts(), plugins: { ...baseOpts().plugins, legend: { display: true, position: 'top', labels: { color: C.text2, boxWidth: 10, padding: 20, font: { size: 10 } } } }, scales: { x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.text2 } }, y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.text2, callback: v => '$' + (v/1000).toFixed(0) + 'k' } } } }
+});
+
+// SHARPE CHART -- fixed colors, no green/red confusion
+new Chart(document.getElementById('sharpeChart'), {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [
+      { label:'MST Central', data:[-0.06,2.48,0.99,1.72,-0.44,2.33,0.67,1.41], backgroundColor:'rgba(31,216,138,0.75)', borderRadius:3 },
+      { label:'QQQ',         data:[0.03,2.09,1.24,1.51,-1.10,2.60,1.46,0.93],  backgroundColor:'rgba(59,158,255,0.5)',  borderRadius:3 },
+    ]
+  },
+  options: { ...baseOpts(), plugins: { ...baseOpts().plugins, legend: { display: true, labels: { color: C.text2, boxWidth: 10, padding: 16, font: { size: 10 } } } } }
+});
+
+// ALPHA CHART -- simple annual alpha (Central return minus QQQ return)
+const annualAlpha = [-3.4-(-1.9), 46.9-38.4, 36.2-46.0, 42.9-29.2, -16.4-(-33.2), 57.6-55.9, 13.6-27.7, 37.5-21.0];
+new Chart(document.getElementById('alphaChart'), {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [{
+      label:'Central minus QQQ',
+      data: annualAlpha,
+      backgroundColor: annualAlpha.map(v => v >= 0 ? 'rgba(31,216,138,0.8)' : 'rgba(240,73,90,0.75)'),
+      borderRadius: 3
+    }]
+  },
+  options: {
+    ...baseOpts(),
+    scales: {
+      x: { grid:{ color:'rgba(255,255,255,0.04)' }, ticks:{ color:C.text2 } },
+      y: { grid:{ color:'rgba(255,255,255,0.04)' }, ticks:{ color:C.text2, callback: v => (v>0?'+':'') + v.toFixed(1) + 'pp' } }
+    }
+  }
+});
+
+// SECTOR CHART
+new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: {
+    labels: years,
+    datasets: [
+      { label:'Technology',    data:[4,8,7,11,7,8,10,9],  backgroundColor:'rgba(59,158,255,0.8)',   borderRadius:2 },
+      { label:'Industrials',   data:[5,3,4,3,5,3,4,2],  backgroundColor:'rgba(245,200,66,0.8)',   borderRadius:2 },
+      { label:'Cons. Staples', data:[2,3,1,1,2,1,0,1],  backgroundColor:'rgba(31,216,138,0.6)',  borderRadius:2 },
+      { label:'Communication', data:[3,0,0,0,0,0,0,2],  backgroundColor:'rgba(157,111,255,0.7)', borderRadius:2 },
+      { label:'Health Care',   data:[0,1,2,0,0,1,0,0],  backgroundColor:'rgba(255,122,69,0.7)',  borderRadius:2 },
+      { label:'Other',         data:[1,0,1,0,1,2,1,1],  backgroundColor:'rgba(125,144,168,0.5)', borderRadius:2 },
+    ]
+  },
+  options: { ...baseOpts(), plugins: { ...baseOpts().plugins, legend: { display: true, position: 'top', labels: { color: C.text2, boxWidth: 10, padding: 14, font: { size: 10 } } } }, scales: { x: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: C.text2 } }, y: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, min: 0, max: 15, ticks: { color: C.text2 } } } }
+});
+
+// LIVE CHART
+const liveTickers = ['CTSH','ROP','ADP','MSFT','PCAR','MAR','NVDA','LIN','CRWD','NXPI','KLAC','MCHP','ADI','LRCX','MPWR'];
+const liveRets    = [-40.73,-25.02,-14.52,-13.53,1.28,12.52,16.42,17.93,20.98,33.30,38.78,47.98,51.70,53.95,68.06];
+new Chart(document.getElementById('liveChart'), {
+  type: 'bar',
+  data: {
+    labels: liveTickers,
+    datasets: [{
+      data: liveRets,
+      backgroundColor: liveRets.map(v => v >= 0 ? 'rgba(31,216,138,0.8)' : 'rgba(240,73,90,0.7)'),
+      borderRadius: 3
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor:'#0d1520', borderColor:'#1b2536', borderWidth:1, titleColor:C.text, bodyColor:C.text2, padding:10, callbacks: { label: ctx => ctx.raw.toFixed(1) + '%' } },
+      annotation: {}
+    },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:C.text2, callback: v => v + '%' } },
+      y: { grid: { display: false }, ticks: { color:C.text, font: { weight:'700' } } }
+    }
+  }
+});
+
+// TERMINAL CHART
+new Chart(document.getElementById('terminalChart'), {
+  type: 'bar',
+  data: {
+    labels: ['MST Central','QQQ Cap-weight','QQEW Equal-weight'],
+    datasets: [{
+      data: [567880, 412465, 255563],
+      backgroundColor: ['rgba(31,216,138,0.85)','rgba(59,158,255,0.7)','rgba(240,73,90,0.6)'],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { backgroundColor:'#0d1520', borderColor:'#1b2536', borderWidth:1, titleColor:C.text, bodyColor:C.text2, padding:10, callbacks: { label: ctx => '$' + ctx.raw.toLocaleString() } }
+    },
+    scales: {
+      x: { grid: { color:'rgba(255,255,255,0.04)' }, ticks: { color:C.text2, callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+      y: { grid: { display: false }, ticks: { color:C.text } }
+    }
+  }
+});
+
+// SCROLL REVEAL
+const obs = new IntersectionObserver(entries => entries.forEach(e => { if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); } }), { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// NAV ACTIVE
+const navLinks = document.querySelectorAll('.nav-links a');
+const sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if(window.scrollY >= s.offsetTop - 80) current = s.id; });
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+});
+</script>
+</body>
+</html>
